@@ -1,0 +1,15 @@
+# Environment (real secrets)
+.env
+
+# Uploaded files
+uploads/profiles/*
+uploads/officer/*
+!uploads/profiles/.gitkeep
+!uploads/officer/.gitkeep
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp

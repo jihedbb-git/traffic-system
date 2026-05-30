@@ -198,7 +198,15 @@ function displayFlashMessage() {
 /**
  * التحقق من صلاحية الملف المرفوع
  */
-function validateUploadedFile($file, $allowed_types = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif'], $max_size = 2097152) {
+function validateUploadedFile($file, $allowed_types = null, $max_size = null) {
+    if ($allowed_types === null) {
+        $allowed_types = defined('UPLOAD_ALLOWED_TYPES')
+            ? explode(',', UPLOAD_ALLOWED_TYPES)
+            : ['image/jpeg', 'image/jpg', 'image/png', 'image/gif'];
+    }
+    if ($max_size === null) {
+        $max_size = defined('UPLOAD_MAX_SIZE') ? UPLOAD_MAX_SIZE : 2097152;
+    }
     $errors = [];
     
     // التحقق من وجود الملف
@@ -262,15 +270,18 @@ function uploadOfficerProfilePhoto($file, $officer_id) {
     }
     
     // التحقق من نوع الملف
-    $allowed_types = ['image/jpeg', 'image/jpg', 'image/png'];
+    $allowed_types = defined('UPLOAD_ALLOWED_TYPES')
+        ? explode(',', UPLOAD_ALLOWED_TYPES)
+        : ['image/jpeg', 'image/jpg', 'image/png'];
     $file_type = $file['type'];
     
     if (!in_array($file_type, $allowed_types)) {
         return false;
     }
     
-    // التحقق من حجم الملف (2MB كحد أقصى)
-    if ($file['size'] > 2 * 1024 * 1024) {
+    // التحقق من حجم الملف
+    $max_size = defined('UPLOAD_MAX_SIZE') ? UPLOAD_MAX_SIZE : 2097152;
+    if ($file['size'] > $max_size) {
         return false;
     }
     
