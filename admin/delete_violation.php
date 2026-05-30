@@ -16,8 +16,11 @@ $error = '';
 
 // Handle individual violation deletion
 if (isset($_GET['delete_id'])) {
-    $violation_id = $_GET['delete_id'];
+    $violation_id = filter_input(INPUT_GET, 'delete_id', FILTER_VALIDATE_INT);
     
+    if (!$violation_id || $violation_id <= 0) {
+        $error = "معرف المخالفة غير صالح";
+    } else {
     try {
         // First, get violation details for confirmation message
         $violation_query = "SELECT v.*, u.name as user_name, vt.name as violation_type 
@@ -46,17 +49,27 @@ if (isset($_GET['delete_id'])) {
     } catch (PDOException $e) {
         $error = "خطأ في النظام: " . $e->getMessage();
     }
+    }
 }
 
 // Handle bulk deletion
 if ($_POST && isset($_POST['bulk_delete'])) {
     $selected_violations = $_POST['selected_violations'] ?? [];
     
-    if (empty($selected_violations)) {
+    if (empty($selected_violations) || !is_array($selected_violations)) {
         $error = "لم يتم اختيار أي مخالفات للحذف";
     } else {
         $deleted_count = 0;
         $errors = [];
+        
+        // التحقق من أن جميع المعرفات أرقام صحيحة
+        $selected_violations = array_filter($selected_violations, function($id) {
+            return filter_var($id, FILTER_VALIDATE_INT) && $id > 0;
+        });
+        
+        if (empty($selected_violations)) {
+            $error = "المعرفات المختارة غير صالحة";
+        }
         
         foreach ($selected_violations as $violation_id) {
             try {

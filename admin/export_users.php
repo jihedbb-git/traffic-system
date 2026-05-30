@@ -12,8 +12,22 @@ $db = $database->getConnection();
 
 // معالجة طلب التصدير
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['export_type'])) {
-    $export_type = $_POST['export_type'];
-    $format = $_POST['format'];
+    $export_type = sanitizeInput($_POST['export_type'] ?? '');
+    $format = sanitizeInput($_POST['format'] ?? '');
+    
+    $allowed_types = ['all', 'filtered'];
+    $allowed_formats = ['excel', 'csv', 'pdf', 'json'];
+    
+    if (!in_array($export_type, $allowed_types)) {
+        http_response_code(400);
+        header("Location: export_users.php?error=نوع التصدير غير صالح");
+        exit;
+    }
+    if (!in_array($format, $allowed_formats)) {
+        http_response_code(400);
+        header("Location: export_users.php?error=صيغة التصدير غير صالحة");
+        exit;
+    }
     
     // بناء الاستعلام بناءً على نوع التصدير
     $query = "SELECT * FROM users WHERE 1=1";

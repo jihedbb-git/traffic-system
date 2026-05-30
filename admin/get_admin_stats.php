@@ -1,10 +1,13 @@
 <?php
+header('Content-Type: application/json');
+
 include 'config.php';
 include 'database.php';
 include 'auth.php';
 
 $auth = new Auth();
 if (!$auth->isLoggedIn() || !$auth->isAdmin()) {
+    http_response_code(401);
     echo json_encode(['success' => false, 'message' => 'Unauthorized']);
     exit;
 }
@@ -37,6 +40,7 @@ try {
     ]);
     
 } catch (PDOException $e) {
-    echo json_encode(['success' => false, 'message' => $e->getMessage()]);
+    http_response_code(500);
+    echo json_encode(['success' => false, 'message' => 'خطأ في النظام']);
 }
 ?>

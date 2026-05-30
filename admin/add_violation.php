@@ -25,14 +25,24 @@ $error = '';
 
 if ($_POST) {
     try {
-        $user_cin = $_POST['user_cin'];
-        $violation_type_id = $_POST['violation_type_id'];
-        $vehicle_plate = $_POST['vehicle_plate'];
-        $location = $_POST['location'];
-        $description = $_POST['description'];
-        $officer_id = $_POST['officer_id'];
-        $violation_date = $_POST['violation_date'];
+        $user_cin = sanitizeInput($_POST['user_cin'] ?? '');
+        $violation_type_id = filter_input(INPUT_POST, 'violation_type_id', FILTER_VALIDATE_INT);
+        $vehicle_plate = sanitizeInput($_POST['vehicle_plate'] ?? '');
+        $location = sanitizeInput($_POST['location'] ?? '');
+        $description = sanitizeInput($_POST['description'] ?? '');
+        $officer_id = filter_input(INPUT_POST, 'officer_id', FILTER_VALIDATE_INT);
+        $violation_date = sanitizeInput($_POST['violation_date'] ?? '');
 
+        // التحقق من صحة البيانات المطلوبة
+        if (empty($user_cin) || !$violation_type_id || empty($vehicle_plate) || empty($location) || !$officer_id || empty($violation_date)) {
+            $error = "جميع الحقول المطلوبة يجب ملؤها";
+        } elseif (!isValidCIN($user_cin)) {
+            $error = "رقم البطاقة الوطنية غير صالح (يجب أن يكون 8 أرقام)";
+        } elseif (!validateDate($violation_date)) {
+            $error = "تاريخ المخالفة غير صالح";
+        } elseif (!validateVehiclePlate($vehicle_plate)) {
+            $error = "صيغة لوحة السيارة غير صحيحة";
+        } else {
         // التحقق من وجود المستخدم
         $user_query = "SELECT * FROM users WHERE cin = :cin";
         $user_stmt = $db->prepare($user_query);
@@ -85,6 +95,7 @@ if ($_POST) {
                     $error = "حدث خطأ أثناء إضافة المخالفة";
                 }
             }
+        }
         }
     } catch (PDOException $e) {
         $error = "خطأ في النظام: " . $e->getMessage();

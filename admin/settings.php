@@ -79,10 +79,12 @@ if ($_POST && isset($_POST['update_settings'])) {
         }
         
         // تحديث الإعدادات
+        $allowed_settings_keys = array_keys($settings);
         foreach ($_POST as $key => $value) {
-            if ($key !== 'update_settings') {
+            if ($key !== 'update_settings' && in_array($key, $allowed_settings_keys)) {
                 // تنظيف القيمة
-                $value = is_array($value) ? implode(',', $value) : $value;
+                $key = preg_replace('/[^a-zA-Z0-9_]/', '', $key);
+                $value = is_array($value) ? implode(',', array_map('sanitizeInput', $value)) : sanitizeInput($value);
                 
                 $upsert_query = "
                     INSERT INTO system_settings (setting_key, setting_value) 
