@@ -12,12 +12,13 @@ $database = new Database();
 $db = $database->getConnection();
 
 // التحقق من وجود معرف العون
-if (!isset($_GET['id']) || empty($_GET['id'])) {
-    header("Location: manage_officers.php");
+$officer_id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
+
+if (!$officer_id || $officer_id <= 0) {
+    http_response_code(400);
+    header("Location: manage_officers.php?error=معرف العون غير صالح");
     exit;
 }
-
-$officer_id = $_GET['id'];
 
 // جلب بيانات العون
 $query = "SELECT o.*, a.name as admin_name, a.region as admin_region 

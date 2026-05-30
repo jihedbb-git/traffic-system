@@ -46,18 +46,26 @@ $error = '';
 // معالجة تغيير الحالة
 if (isset($_POST['change_status'])) {
     try {
-        $officer_id = $_POST['officer_id'];
-        $new_status = $_POST['new_status'];
+        $officer_id = filter_input(INPUT_POST, 'officer_id', FILTER_VALIDATE_INT);
+        $new_status = sanitizeInput($_POST['new_status'] ?? '');
         
-        $update_query = "UPDATE officers SET status = :status WHERE id = :id";
-        $update_stmt = $db->prepare($update_query);
-        $update_stmt->bindParam(":status", $new_status);
-        $update_stmt->bindParam(":id", $officer_id);
-        
-        if ($update_stmt->execute()) {
-            $success = "تم تحديث حالة العون بنجاح";
-            // Refresh page to show changes
-            echo "<script>window.location.href = 'manage_officers.php';</script>";
+        $allowed_statuses = ['active', 'inactive', 'suspended'];
+        if (!$officer_id || $officer_id <= 0) {
+            $error = "معرف العون غير صالح";
+        } elseif (!in_array($new_status, $allowed_statuses)) {
+            $error = "حالة العون غير صالحة";
+        } else {
+            $update_query = "UPDATE officers SET status = :status WHERE id = :id";
+            $update_stmt = $db->prepare($update_query);
+            $update_stmt->bindParam(":status", $new_status);
+            $update_stmt->bindParam(":id", $officer_id, PDO::PARAM_INT);
+            
+            if ($update_stmt->execute()) {
+                $success = "تم تحديث حالة العون بنجاح";
+                echo "<script>window.location.href = 'manage_officers.php';</script>";
+            } else {
+                $error = "حدث خطأ أثناء تحديث الحالة";
+            }
         }
     } catch (PDOException $e) {
         $error = "خطأ في تحديث الحالة: " . $e->getMessage();

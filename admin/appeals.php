@@ -53,9 +53,19 @@ $appeals = $stmt->fetchAll(PDO::FETCH_ASSOC);
 // معالجة الرد على الاعتراض
 if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['resolve_appeal'])) {
     try {
-        $appeal_id = $_POST['appeal_id'];
-        $status = $_POST['status'];
-        $admin_notes = sanitizeInput($_POST['admin_notes']);
+        $appeal_id = filter_input(INPUT_POST, 'appeal_id', FILTER_VALIDATE_INT);
+        $status = sanitizeInput($_POST['status'] ?? '');
+        $admin_notes = sanitizeInput($_POST['admin_notes'] ?? '');
+        
+        $allowed_statuses = ['approved', 'rejected'];
+        if (!$appeal_id || $appeal_id <= 0) {
+            $error = "معرف الاعتراض غير صالح";
+            throw new \InvalidArgumentException($error);
+        }
+        if (!in_array($status, $allowed_statuses)) {
+            $error = "حالة الاعتراض غير صالحة";
+            throw new \InvalidArgumentException($error);
+        }
         
         $update_query = "UPDATE appeals SET 
                         status = :status,
@@ -92,6 +102,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['resolve_appeal'])) {
         } else {
             $error = "حدث خطأ أثناء معالجة الاعتراض";
         }
+    } catch (\InvalidArgumentException $e) {
+        // $error already set above
     } catch (PDOException $e) {
         $error = "خطأ في النظام: " . $e->getMessage();
     }

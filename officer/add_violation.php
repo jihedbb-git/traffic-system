@@ -22,14 +22,24 @@ $violation_types_stmt->execute();
 $violation_types = $violation_types_stmt->fetchAll(PDO::FETCH_ASSOC);
 
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-    $user_cin = sanitizeInput($_POST['user_cin']);
-    $num_driving = sanitizeInput($_POST['num_driving']);
-    $violation_type_id = sanitizeInput($_POST['violation_type_id']);
-    $vehicle_plate = sanitizeInput($_POST['vehicle_plate']);
-    $violation_date = sanitizeInput($_POST['violation_date']);
-    $location = sanitizeInput($_POST['location']);
-    $description = sanitizeInput($_POST['description']);
+    $user_cin = sanitizeInput($_POST['user_cin'] ?? '');
+    $num_driving = sanitizeInput($_POST['num_driving'] ?? '');
+    $violation_type_id = filter_input(INPUT_POST, 'violation_type_id', FILTER_VALIDATE_INT);
+    $vehicle_plate = sanitizeInput($_POST['vehicle_plate'] ?? '');
+    $violation_date = sanitizeInput($_POST['violation_date'] ?? '');
+    $location = sanitizeInput($_POST['location'] ?? '');
+    $description = sanitizeInput($_POST['description'] ?? '');
 
+    // التحقق من صحة البيانات المطلوبة
+    if (empty($user_cin) || empty($num_driving) || !$violation_type_id || empty($vehicle_plate) || empty($violation_date) || empty($location)) {
+        $error = "جميع الحقول المطلوبة يجب ملؤها";
+    } elseif (!isValidCIN($user_cin)) {
+        $error = "رقم CIN غير صالح (يجب أن يكون 8 أرقام)";
+    } elseif (!validateVehiclePlate($vehicle_plate)) {
+        $error = "صيغة لوحة السيارة غير صحيحة";
+    } elseif (!validateDate($violation_date)) {
+        $error = "تاريخ المخالفة غير صالح";
+    } else {
     // التحقق من المستخدم
     $user_check = "SELECT * FROM users WHERE cin = :cin AND num_driving = :num_driving";
     $user_stmt = $db->prepare($user_check);
@@ -80,6 +90,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         } else {
             $error = "حدث خطأ أثناء إضافة المخالفة!";
         }
+    }
     }
 }
 ?>

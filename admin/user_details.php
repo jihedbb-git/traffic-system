@@ -11,10 +11,11 @@ $database = new Database();
 $db = $database->getConnection();
 
 // جلب معرف المستخدم من الرابط
-$user_cin = $_GET['id'] ?? '';
+$user_cin = sanitizeInput($_GET['id'] ?? '');
 
-if (empty($user_cin)) {
-    header("Location: users.php");
+if (empty($user_cin) || !isValidCIN($user_cin)) {
+    http_response_code(400);
+    header("Location: users.php?error=معرف المستخدم غير صالح");
     exit();
 }
 

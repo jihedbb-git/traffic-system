@@ -3,25 +3,38 @@ include 'includes/config.php';
 include 'includes/database.php';
 include 'includes/functions.php';
 
+$violations = [];
+$search_error = '';
+
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-    $cin = sanitizeInput($_POST['cin']);
-    $num_driving = sanitizeInput($_POST['num_driving']);
+    $cin = sanitizeInput($_POST['cin'] ?? '');
+    $num_driving = sanitizeInput($_POST['num_driving'] ?? '');
 
-    $database = new Database();
-    $db = $database->getConnection();
+    if (empty($cin) || empty($num_driving)) {
+        $search_error = "يرجى إدخال رقم CIN ورقم رخصة القيادة";
+    } elseif (!isValidCIN($cin)) {
+        $search_error = "رقم CIN غير صالح (يجب أن يكون 8 أرقام)";
+    } else {
+        $database = new Database();
+        $db = $database->getConnection();
 
-    // البحث عن المستخدم والمخالفات
-    $query = "SELECT v.*, u.name as user_name, vt.name as violation_type_name 
-              FROM violations v 
-              INNER JOIN users u ON v.user_cin = u.cin 
-              INNER JOIN violation_types vt ON v.violation_type_id = vt.id 
-              WHERE u.cin = :cin AND u.num_driving = :num_driving";
-    
-    $stmt = $db->prepare($query);
-    $stmt->bindParam(":cin", $cin);
-    $stmt->bindParam(":num_driving", $num_driving);
-    $stmt->execute();
-    $violations = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        // البحث عن المستخدم والمخالفات
+        $query = "SELECT v.*, u.name as user_name, vt.name as violation_type_name 
+                  FROM violations v 
+                  INNER JOIN users u ON v.user_cin = u.cin 
+                  INNER JOIN violation_types vt ON v.violation_type_id = vt.id 
+                  WHERE u.cin = :cin AND u.num_driving = :num_driving";
+        
+        $stmt = $db->prepare($query);
+        $stmt->bindParam(":cin", $cin);
+        $stmt->bindParam(":num_driving", $num_driving);
+        $stmt->execute();
+        $violations = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+} else {
+    http_response_code(405);
+    header("Location: index.php");
+    exit;
 }
 ?>
 
@@ -48,7 +61,12 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                         <h4 class="mb-0">نتائج البحث عن المخالفات</h4>
                     </div>
                     <div class="card-body">
-                        <?php if (empty($violations)): ?>
+                        <?php if (!empty($search_error)): ?>
+                            <div class="alert alert-danger text-center">
+                                <h4><i class="fas fa-exclamation-triangle"></i> خطأ</h4>
+                                <p class="mb-0"><?php echo $search_error; ?></p>
+                            </div>
+                        <?php elseif (empty($violations)): ?>
                             <div class="alert alert-info text-center">
                                 <h4>🎉 لا توجد مخالفات</h4>
                                 <p class="mb-0">لم يتم العثور على أي مخالفات مرورية مرتبطة برقم CIN ورقم رخصة القيادة هذه.</p>

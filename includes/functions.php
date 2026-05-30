@@ -1038,4 +1038,40 @@ if (!defined('CURRENCY')) {
 
 if (!defined('SITE_NAME')) {
     define('SITE_NAME', 'نظام المخالفات المرورية');
-}?>
+}
+
+/**
+ * التحقق من صحة لوحة السيارة التونسية
+ */
+if (!function_exists('validateVehiclePlate')) {
+    function validateVehiclePlate($plate) {
+        $pattern = '/^\d{1,4}\s?تونس\s?\d{1,3}$/';
+        return preg_match($pattern, $plate);
+    }
+}
+
+/**
+ * التحقق من صحة التاريخ
+ */
+if (!function_exists('validateDate')) {
+    function validateDate($date) {
+        // يقبل التنسيقات: Y-m-d أو Y-m-dTH:i
+        $d = DateTime::createFromFormat('Y-m-d\TH:i', $date);
+        if ($d && $d->format('Y-m-d\TH:i') === $date) {
+            return true;
+        }
+        $d = DateTime::createFromFormat('Y-m-d', $date);
+        return $d && $d->format('Y-m-d') === $date;
+    }
+}
+
+/**
+ * تنسيق التاريخ
+ */
+if (!function_exists('formatDate')) {
+    function formatDate($date) {
+        if (empty($date)) return '';
+        return date('Y-m-d', strtotime($date));
+    }
+}
+?>

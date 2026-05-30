@@ -21,14 +21,24 @@ $success = '';
 
 // معالجة إضافة عون جديد
 if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['add_officer'])) {
-    $badge_number = sanitizeInput($_POST['badge_number']);
-    $name = sanitizeInput($_POST['name']);
-    $cin = sanitizeInput($_POST['cin']);
-    $email = sanitizeInput($_POST['email']);
-    $phone = sanitizeInput($_POST['phone']);
-    $rank = sanitizeInput($_POST['rank']);
-    $department = sanitizeInput($_POST['department']);
+    $badge_number = sanitizeInput($_POST['badge_number'] ?? '');
+    $name = sanitizeInput($_POST['name'] ?? '');
+    $cin = sanitizeInput($_POST['cin'] ?? '');
+    $email = sanitizeInput($_POST['email'] ?? '');
+    $phone = sanitizeInput($_POST['phone'] ?? '');
+    $rank = sanitizeInput($_POST['rank'] ?? '');
+    $department = sanitizeInput($_POST['department'] ?? '');
 
+    // التحقق من صحة البيانات المطلوبة
+    if (empty($badge_number) || empty($name) || empty($cin)) {
+        $error = "رقم الشارة والاسم ورقم CIN مطلوبة";
+    } elseif (!isValidCIN($cin)) {
+        $error = "رقم CIN غير صالح (يجب أن يكون 8 أرقام)";
+    } elseif (!empty($email) && !isValidEmail($email)) {
+        $error = "صيغة البريد الإلكتروني غير صحيحة";
+    } elseif (!empty($phone) && !isValidTunisianPhone($phone)) {
+        $error = "رقم الهاتف غير صالح";
+    } else {
     // التحقق من عدم تكرار رقم الشارة أو CIN
     $check_query = "SELECT id FROM officers WHERE badge_number = :badge_number OR cin = :cin";
     $check_stmt = $db->prepare($check_query);
@@ -57,6 +67,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['add_officer'])) {
         } else {
             $error = "حدث خطأ أثناء إضافة العون!";
         }
+    }
     }
 }
 

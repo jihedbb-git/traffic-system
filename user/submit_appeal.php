@@ -9,6 +9,7 @@ require_once '../includes/functions.php';
 // تحقق من تسجيل الدخول
 $auth = new Auth();
 if (!$auth->isLoggedIn() || !$auth->isUser()) {
+    http_response_code(401);
     header('Content-Type: application/json');
     echo json_encode(['success' => false, 'message' => 'غير مصرح بالدخول']);
     exit;
@@ -24,8 +25,17 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     $appeal_reason = $_POST['reason'] ?? '';
     
     // التحقق من صحة البيانات
-    if (empty($violation_id) || empty($appeal_reason)) {
-        echo json_encode(['success' => false, 'message' => 'جميع الحقول مطلوبة']);
+    $violation_id = filter_var($violation_id, FILTER_VALIDATE_INT);
+    if (!$violation_id || $violation_id <= 0) {
+        http_response_code(400);
+        header('Content-Type: application/json');
+        echo json_encode(['success' => false, 'message' => 'معرف المخالفة غير صالح']);
+        exit;
+    }
+    if (empty($appeal_reason) || strlen(trim($appeal_reason)) < 10) {
+        http_response_code(400);
+        header('Content-Type: application/json');
+        echo json_encode(['success' => false, 'message' => 'سبب الاعتراض مطلوب (10 أحرف على الأقل)']);
         exit;
     }
     
@@ -41,6 +51,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         $violation = $check_stmt->fetch(PDO::FETCH_ASSOC);
         
         if (!$violation) {
+            http_response_code(404);
+            header('Content-Type: application/json');
             echo json_encode(['success' => false, 'message' => 'المخالفة غير موجودة أو غير قابلة للاعتراض']);
             exit;
         }
@@ -53,6 +65,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         $existing_appeal_stmt->execute();
         
         if ($existing_appeal_stmt->rowCount() > 0) {
+            http_response_code(409);
+            header('Content-Type: application/json');
             echo json_encode(['success' => false, 'message' => 'تم تقديم اعتراض على هذه المخالفة مسبقاً']);
             exit;
         }
@@ -88,10 +102,14 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         
     } catch (PDOException $e) {
         $db->rollBack();
+        http_response_code(500);
+        header('Content-Type: application/json');
         error_log("Appeal submission error: " . $e->getMessage());
         echo json_encode(['success' => false, 'message' => 'حدث خطأ في النظام']);
     }
 } else {
+    http_response_code(405);
+    header('Content-Type: application/json');
     echo json_encode(['success' => false, 'message' => 'طريقة غير صالحة']);
 }
 ?>
